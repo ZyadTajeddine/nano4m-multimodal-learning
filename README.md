@@ -1,129 +1,54 @@
-<p align="center">
-  <picture>
-    <source media="(max-width: 520px)" srcset="./assets/hero-mobile.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg">
-    <img src="./assets/hero-light.svg" width="100%" alt="Nano4M — Multimodal Foundation Model. EPFL COM-304. PyTorch, Transformer architecture, multimodal generation and distributed GPU training.">
-  </picture>
-</p>
+<picture>
+  <source media="(max-width: 520px)" srcset="./assets/hero-mobile.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg">
+  <img src="./assets/hero-light.svg" width="100%" alt="Nano4M — Multimodal Foundation Model. EPFL COM-304. Transformer architecture, multimodal generation, PyTorch, and distributed GPU training.">
+</picture>
 
 # Nano4M — Multimodal Foundation Model
 
-**An educational encoder–decoder Transformer for generating text and visual modalities from tokenized observations.**
+An educational **encoder–decoder Transformer** for generating text and visual representations from aligned scenes. Developed in the context of **EPFL COM-304 Foundation Models**, based on the EPFL VILAB teaching implementation and the original 4M research.
 
-[Project website](https://zyadtajeddine.github.io/nano4m-site/) · [Public EPFL reference](https://github.com/EPFL-VILAB/nanoMFM) · [Team research results](https://zyadtajeddine.github.io/nano4m-site/extension.html)
+[Project website](https://zyadtajeddine.github.io/nano4m-site/) · [EPFL teaching reference](https://github.com/EPFL-VILAB/nanoMFM)
 
-## Model Overview
+## Model
 
-Nano4M is a small implementation of 4M-style multimodal modeling from EPFL’s COM-304 Foundation Models course. A common Transformer consumes visible tokens from aligned scene observations and predicts the requested modality at specified positions. The checked-in configuration targets synthetic MultiCLEVR scenes.
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/architecture-dark.svg"><img src="./assets/architecture-light.svg" width="100%" alt="Visible tokens pass through an encoder. Decoder queries cross-attend to its output before a linear vocabulary projection."></picture>
 
-## Multimodal Capabilities
+- **Inputs and targets.** MultiCLEVR pairs RGB images, depth maps, surface normals, and scene descriptions. Visual inputs are stored as discrete 16 × 16 token grids. The dataloader tokenizes text with GPT-2.
+- **Transformer.** The reference configuration has six encoder and six decoder blocks, width 512, and eight attention heads. The encoder combines token, modality, and position embeddings. The decoder uses self-attention and cross-attention to predict tokens at the requested positions.
+- **Training.** The model learns to recover held-out tokens with cross-entropy. The trainer uses PyTorch DistributedDataParallel, AdamW, warm-up with cosine decay, and checkpointing. The reference configuration uses BF16 mixed precision.
 
-| Modality | Configuration key | Representation |
-| --- | --- | --- |
-| RGB image | `tok_rgb@256` | 16 × 16 grid of discrete visual tokens |
-| Depth | `tok_depth@256` | Aligned spatial-token grid |
-| Surface normals | `tok_normal@256` | Aligned spatial-token grid |
-| Scene description | `scene_desc` | GPT-2 text tokens with start, end and padding markers |
+## Multimodal generation
 
-The encoder accepts several modalities in the same sequence. The generation API targets one configured modality per call and returns the expanded context, which can condition a later call. The course notebook demonstrates combinations of visual and text inputs and outputs.
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/generation-dark.svg"><img src="./assets/generation-light.svg" width="100%" alt="Random-order generation samples positions in batches, adds generated tokens to context, and sorts the completed target by position."></picture>
 
-## Model Architecture
+Condition on one or more observed modalities and generate one target modality at a time. Random-order decoding samples target positions in steps and feeds generated tokens back into the context. For example, an RGB observation can condition a scene description, and a description can condition an RGB token grid.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/architecture-dark.svg"><img src="./assets/architecture-light.svg" width="100%" alt="Visible context flows through encoder self-attention, decoder cross-attention, and a vocabulary projection."></picture>
+![An authentic MultiCLEVR input showing the same scene in RGB, depth, and surface normals](https://raw.githubusercontent.com/EPFL-VILAB/nanoMFM/71cb4d46bcbf4a83aeeb7f82bcc65ff61a483966/notebooks/assets/multimodal_clevr_example.png)
 
-| Component | MultiCLEVR configuration |
-| --- | --- |
-| Encoder / decoder | 6 Transformer blocks each |
-| Parameter count | 109,861,888 total · 44,321,792 excluding input/output embeddings |
-| Model width / attention | 512, with 8 heads of width 64 |
-| Feed-forward layers | GELU MLPs with expansion factor 4 |
-| Encoder embeddings | Shared token lookup, learned modality embeddings and fixed 1-D sine–cosine positions |
-| Decoder queries | Learned target modality embeddings plus target positions |
-| Output head | One linear projection to 64,000 logits per requested position |
+*Aligned input from EPFL VILAB’s public teaching materials.* [Watch the reference model generate outputs](https://raw.githubusercontent.com/EPFL-VILAB/nanoMFM/71cb4d46bcbf4a83aeeb7f82bcc65ff61a483966/notebooks/assets/nano4M_anytoany.gif)
 
-Encoder self-attention uses visible tokens. Decoder self-attention mixes target queries, and cross-attention reads the projected encoder context. Padding masks keep invalid key positions out of attention. A batch of size **B**, with **N** encoder tokens and **M** target positions, produces logits of shape **B × M × 64,000** for this configuration.
+## Setup and usage
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/attention-dark.svg"><img src="./assets/attention-light.svg" width="100%" alt="Cross-attention connects M target queries to N encoder context positions, with a B by M by N mask."></picture>
-
-## Tokenization & Data Processing
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/tokenization-dark.svg"><img src="./assets/tokenization-light.svg" width="100%" alt="The MultiCLEVR loader reads aligned visual tokens and tokenizes scene descriptions before combining the modalities."></picture>
-
-The dataloader reads pre-tokenized visual arrays and text descriptions that share a scene identifier. The course notebook uses NVIDIA Cosmos to illustrate visual tokenization and decoding. The loader tokenizes descriptions with GPT-2 and samples a common augmentation index across modalities. A training sample includes token IDs, modality IDs, positions and padding masks for the visible and target sequences.
-
-## Training Pipeline
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/training-dark.svg"><img src="./assets/training-light.svg" width="100%" alt="MultiCLEVR batches feed PyTorch DDP workers, with validation by modality and checkpoint creation."></picture>
-
-- **Objective.** Predict held-out tokens with cross-entropy, ignoring padded targets. The reference configuration averages the per-modality means. Absent modalities contribute zero to this average.
-- **Optimization.** AdamW, cosine decay after warm-up, gradient clipping, BF16 autocast in the supplied configuration and periodic validation and checkpointing. The FP16 path uses dynamic loss scaling.
-- **Distributed setup.** The trainer uses PyTorch DistributedDataParallel, NCCL and a distributed sampler. The SCITAS recipe is configured for two GPUs, 256 samples per GPU, and a 5B-token accounting budget. These are configuration values.
-- **Data location.** The original configuration expects the COM-304 MultiCLEVR directory on SCITAS. Set both loader roots to an authorized local copy to use a different machine. The original Slurm script also contains course-specific account, partition and Conda settings.
-
-## Inference & Generation
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/generation-dark.svg"><img src="./assets/generation-light.svg" width="100%" alt="ROAR generation predicts randomly ordered target positions in steps and feeds sampled tokens back into the encoder context."></picture>
-
-The model’s ROAR procedure chooses a random order of target positions, predicts a subset at each step, samples token IDs, and appends them to the encoder context. It then orders the generated IDs by position. This checkout uses a maximum target length for the chosen modality and generates from one conditioning example at a time. Text or visual rendering requires the matching tokenizer or visual decoder.
-
-## Qualitative Results
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/EPFL-VILAB/nanoMFM/71cb4d46bcbf4a83aeeb7f82bcc65ff61a483966/notebooks/assets/multimodal_clevr_example.png" width="75%" alt="An actual MultiCLEVR scene from the EPFL reference, displayed as aligned RGB, depth and surface normals.">
-</p>
-
-The aligned views above are a **MultiCLEVR input** from the EPFL teaching reference. EPFL also publishes a separate **generation demonstration** of the educational model. The [archived course notebook](notebooks/COM304_FM_part3_nano4M.ipynb) contains this project’s inference examples. The team’s V0–V4 numerical results belong to the structured-masking extension. [EPFL generation demonstration](https://raw.githubusercontent.com/EPFL-VILAB/nanoMFM/71cb4d46bcbf4a83aeeb7f82bcc65ff61a483966/notebooks/assets/nano4M_anytoany.gif) · [Team research results](https://zyadtajeddine.github.io/nano4m-site/extension.html)
-
-## Installation & Quick Start
-
-Use Python 3.10 or later in a virtual environment. Choose a PyTorch build for your CPU or CUDA platform. The included CPU tests use synthetic tokens and a small local checkpoint. [PyTorch installation selector](https://pytorch.org/get-started/locally/)
+Use **Python 3.10+** and a [PyTorch build](https://pytorch.org/get-started/locally/) suited to your platform.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
 python -m pip install -r requirements-core.txt
 python -m pip install --no-deps -e .
-python -m unittest discover -s tests -v
+python run_training.py --help
 ```
 
-For token-level generation, provide an authorized safetensors checkpoint, its matching YAML configuration, and a JSON object mapping input modality names to lists of integer token IDs. This example expects already-tokenized RGB input in `input_tokens.json`. The command writes a target modality and its token IDs as JSON.
-
-```bash
-python -m scripts.infer_tokens \
-  --config cfgs/nano4M/multiclevr_d6-6w512.yaml \
-  --checkpoint /path/to/checkpoint-final.safetensors \
-  --inputs input_tokens.json --target scene_desc --steps 8 --device cpu
-```
-
-Provide a trained checkpoint and dataset separately from this checkout. The CLI keeps the model’s shared-vocabulary sampling behavior. When the target has a smaller vocabulary, the original sampler can emit IDs outside that modality’s tokenizer range. Validate IDs before rendering text.
-
-For data loading and GPU training, install compatible versions of `transformers`, `tokenizers`, `timm` and `torchvision` alongside the core dependencies, supply MultiCLEVR and configure the two dataset roots. The default config opts in to W&B. Use `--no_log_wandb` to disable it. The original notebook setup also uses external Cosmos/4M components.
+For GPU training, install compatible versions of Transformers, tokenizers, timm, and torchvision. In a copy of [the original configuration](cfgs/nano4M/multiclevr_d6-6w512.yaml), point both dataloaders to an authorized MultiCLEVR dataset. Run the original training entry point with the appropriate process count for your machine.
 
 ```bash
 torchrun --standalone --nproc_per_node=2 run_training.py \
-  --config /path/to/local-multiclevr.yaml --no_log_wandb
+  --config local-multiclevr.yaml --no_log_wandb
 ```
 
-## Repository Structure
+For inference, use a matching safetensors checkpoint with `load_model_from_safetensors`, then call `FourM.generate_one_modality_roar` with token, modality, and position IDs. The output is a sequence of token IDs for the requested modality. [Model source](nanofm/models/fourm.py) · [Checkpoint loader](nanofm/utils/checkpoint.py)
 
-| Path | Role |
-| --- | --- |
-| `nanofm/models/fourm.py` | Encoder–decoder, loss and ROAR generation |
-| `nanofm/modeling/transformer_layers.py` | Attention and Transformer blocks |
-| `nanofm/data/multimodal/` | Aligned dataset, batching and token selection |
-| `cfgs/nano4M/` | MultiCLEVR configuration |
-| `run_training.py`, `submit_job.sh` | Training entry point and original SCITAS launcher |
-| `scripts/infer_tokens.py`, `tests/` | Checkpoint-based CLI and CPU tests |
-| `notebooks/` | Archived course material in this private repository |
+**Stack** · Python, PyTorch, DDP/NCCL, Hydra, OmegaConf, safetensors, Hugging Face tokenizers, and Slurm/SCITAS.
 
-## Technical Stack
+## Credits and license
 
-Python · PyTorch · DDP/NCCL · Hydra and OmegaConf · safetensors · Hugging Face tokenizers · NVIDIA Cosmos · Slurm/SCITAS · Weights & Biases
-
-## References & Acknowledgements
-
-EPFL VILAB provided the COM-304 teaching framework and course materials. Nano4M follows the small educational implementation described by VILAB. The original large-scale 4M research is by EPFL and Apple. [EPFL nanoMFM](https://github.com/EPFL-VILAB/nanoMFM) · [NeurIPS 2023 paper](https://proceedings.neurips.cc/paper_files/paper/2023/hash/b6446566965fa38e183650728ab70318-Abstract-Conference.html) · [Third-party notices](THIRD_PARTY_NOTICES.md)
-
-**Team extension.** Ayman Belbachir, Ali Tahri Hassani, Nour Alaoui Ismaili and Zyad Tajeddine studied structured masking on top of the base model. The team history documents Zyad’s changes to masking variants and loss plotting. The public extension credits the contributors and records the distributed experiments and two evaluation pipelines. [Team contribution page](https://zyadtajeddine.github.io/nano4m-site/code.html)
-
-[Engineering notes](docs/engineering-notes.md)
+EPFL VILAB provided the COM-304 teaching materials. The original [4M research](https://4m.epfl.ch/) is an EPFL and Apple collaboration. Apache-licensed source files retain their original copyright headers and are accompanied by the [Apache 2.0 license text](LICENSES/Apache-2.0.txt).
