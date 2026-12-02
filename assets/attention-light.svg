@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="314" viewBox="0 0 760 314" role="img" aria-labelledby="title desc">
+<title id="title">Attention and tensor shapes</title>
+<desc id="desc">Encoder and decoder self-attention operate within their sequences. Visible context; Cross-attention; Target states.</desc>
+<rect x="0.5" y="0.5" width="759" height="313" rx="20" fill="#f8fafc" stroke="#cbd9e7"/>
+<text x="30" y="59" fill="#102138" font-size="33" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-weight="735" text-anchor="start">Attention and tensor shapes</text>
+<text x="30" y="92" fill="#43586e" font-size="20" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-weight="500" text-anchor="start">Encoder and decoder self-attention operate within their sequences.</text>
+<rect x="30" y="123" width="226" height="116" rx="13" fill="#ffffff" stroke="#cbd9e7"/>
+<text x="46" y="158" fill="#102138" font-size="22" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-weight="690" text-anchor="start">Visible context</text>
+<text x="46" y="186" fill="#43586e" font-size="18" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-weight="500" text-anchor="start">Encoder states</text>
+<text x="46" y="209" fill="#43586e" font-size="18" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-weight="500" text-anchor="start">B × N × D</text>
+<path d="M256 181H267m-5 -5 5 5-5 5" fill="none" stroke="#00698f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="267" y="123" width="226" height="116" rx="13" fill="#ebf4fa" stroke="#00698f"/>
+<text x="283" y="158" fill="#00698f" font-size="22" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-weight="690" text-anchor="start">Cross-attention</text>
+<text x="283" y="186" fill="#43586e" font-size="18" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-weight="500" text-anchor="start">Targets query context</text>
+<text x="283" y="209" fill="#43586e" font-size="18" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-weight="500" text-anchor="start">Attention mask B × M × N</text>
+<path d="M493 181H504m-5 -5 5 5-5 5" fill="none" stroke="#00698f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="504" y="123" width="226" height="116" rx="13" fill="#ffffff" stroke="#cbd9e7"/>
+<text x="520" y="158" fill="#102138" font-size="22" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-weight="690" text-anchor="start">Target states</text>
+<text x="520" y="186" fill="#43586e" font-size="18" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-weight="500" text-anchor="start">Decoder positions</text>
+<text x="520" y="209" fill="#43586e" font-size="18" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-weight="500" text-anchor="start">B × M × D</text>
+<path d="M30 268H730" fill="none" stroke="#cbd9e7" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="30" y="291" fill="#43586e" font-size="18" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-weight="510" text-anchor="start">B = batch size · N = visible tokens · M = target positions · D = width</text>
+</svg>
