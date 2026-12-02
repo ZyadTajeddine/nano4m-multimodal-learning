@@ -1,7 +1,7 @@
 <picture>
-  <source media="(max-width: 520px)" srcset="./assets/hero-mobile.svg?v=multimodal">
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg?v=multimodal">
-  <img src="./assets/hero-light.svg?v=multimodal" width="100%" alt="Nano4M — Multimodal Foundation Model. RGB, depth, surface normals and text feed an encoder–decoder Transformer that generates tokens for a target modality.">
+  <source media="(max-width: 520px)" srcset="https://github.com/ZyadTajeddine/nano4m-multimodal-learning/raw/da9d4b5fe1a9f6e8f872d8f3465500fb6cc2c49a/assets/hero-mobile.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/ZyadTajeddine/nano4m-multimodal-learning/raw/da9d4b5fe1a9f6e8f872d8f3465500fb6cc2c49a/assets/hero-dark.svg">
+  <img src="https://github.com/ZyadTajeddine/nano4m-multimodal-learning/raw/da9d4b5fe1a9f6e8f872d8f3465500fb6cc2c49a/assets/hero-light.svg" width="100%" alt="Nano4M — Multimodal Foundation Model. RGB, depth, surface normals and text feed an encoder–decoder Transformer that generates tokens for a target modality.">
 </picture>
 
 # Nano4M — Multimodal Foundation Model
@@ -26,8 +26,8 @@ The encoder accepts one or more observed modalities. The decoder predicts one se
 ## Transformer Architecture
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/architecture-dark.svg?v=multimodal">
-  <img src="./assets/architecture-light.svg?v=multimodal" width="100%" alt="Token, modality and position embeddings enter the encoder. The decoder queries the encoded sequence at the requested target positions and projects its outputs to vocabulary logits.">
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/ZyadTajeddine/nano4m-multimodal-learning/raw/da9d4b5fe1a9f6e8f872d8f3465500fb6cc2c49a/assets/architecture-dark.svg">
+  <img src="https://github.com/ZyadTajeddine/nano4m-multimodal-learning/raw/da9d4b5fe1a9f6e8f872d8f3465500fb6cc2c49a/assets/architecture-light.svg" width="100%" alt="Token, modality and position embeddings enter the encoder. The decoder queries the encoded sequence at the requested target positions and projects its outputs to vocabulary logits.">
 </picture>
 
 The [reference configuration](cfgs/nano4M/multiclevr_d6-6w512.yaml) uses **6 encoder blocks, 6 decoder blocks, a width of 512 and 8 attention heads**. The encoder combines token, modality and position embeddings into a shared contextual sequence. The decoder builds queries from target modality and position IDs, cross-attends to that sequence and projects its outputs to vocabulary logits. [Model implementation](nanofm/models/fourm.py)
